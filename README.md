@@ -1,6 +1,38 @@
 # 김포공항 시간대별 인구수 예측
 
-2023~2025년 김포공항의 항공편 수, 승객 수, 날씨, 달력 정보를 바탕으로 시간대별 청사 주변 인구수를 예측합니다. 정답 `terminal_area_population`은 국내선과 국제선 청사 주변 250m 격자 네 칸의 생활인구 합계입니다.
+## 문제 정의
+
+2023년 1월 1일부터 2025년 12월 31일까지의 김포공항 항공편 수, 승객 수, 기상 관측값과 달력 정보를 사용해 **해당 날짜와 시간대의 김포공항 청사 주변 생활인구를 예측하는 회귀 문제**입니다. 각 행은 김포공항의 한 날짜와 한 시간대(06~23시)를 나타냅니다.
+
+예측 정답 `terminal_area_population`은 국내선 청사 주변 두 칸과 국제선 청사 주변 두 칸, 총 네 개의 250m 격자에 대해 동일 날짜·시간대의 내국인, 장기체류 외국인, 단기체류 외국인 생활인구를 더한 값입니다. 생활인구는 통신 데이터와 공공데이터를 활용한 추정치이며, 격자에 포함되는 도로와 주차장 등 청사 주변 공간도 반영합니다. [서울 생활인구 산정 안내](https://data.seoul.go.kr/dataVisual/seoul/seoulLivingPopulation.do)
+
+## 입력 피처 19개
+
+| 피처 | 자료형 · 단위 | 설명 |
+|---|---|---|
+| `date` | 문자열 · YYYY-MM-DD | 관측 날짜. 전처리에서 연·월·일로 분리 |
+| `hour` | 정수 · 시 | 관측 시간대. 예를 들어 `15`는 15시 |
+| `weekday` | 범주형 | 요일. `MON`, `TUE`, `WED`, `THU`, `FRI`, `SAT`, `SUN` |
+| `is_holiday` | 정수 · 0/1 | 공휴일 여부. 공휴일은 `1`, 그 외는 `0` |
+| `holiday_position` | 범주형 | 공휴일이 포함된 연휴에서의 위치. `eve` 전날, `first` 첫날, `middle` 중간날, `last` 마지막 날, `none` 해당 없음 |
+| `domestic_arrivals` | 정수 · 편 | 국내선 도착 편수 |
+| `domestic_arrival_passenger_count` | 수치형 · 명 | 국내선 도착 승객 수 |
+| `domestic_departures` | 정수 · 편 | 국내선 출발 편수 |
+| `domestic_departure_passenger_count` | 수치형 · 명 | 국내선 출발 승객 수 |
+| `international_arrivals` | 정수 · 편 | 국제선 도착 편수 |
+| `international_arrival_passenger_count` | 수치형 · 명 | 국제선 도착 승객 수 |
+| `international_departures` | 정수 · 편 | 국제선 출발 편수 |
+| `international_departure_passenger_count` | 수치형 · 명 | 국제선 출발 승객 수 |
+| `delayed_flight_count` | 정수 · 편 | 국내선과 국제선의 출발·도착 편 중 운항 상태가 `지연`인 편수 |
+| `weather_condition` | 범주형 | 시간대별 날씨 상태. Visual Crossing의 `icon` 값 사용. 예시 `clear-day`, `cloudy`, `rain`, `snow`, `fog` |
+| `temperature` | 실수 · ℃ | 기온 관측값 |
+| `precipitation` | 실수 · mm | 시간대별 강수량 관측값 |
+| `wind_speed` | 수치형 · kt | 풍속 관측값 |
+| `visibility` | 수치형 · m | 시정 관측값. 원본의 10m 단위 값을 m로 환산 |
+
+항공편 수와 지연 편수는 운항 기록의 계획 시각을 기준으로 시간대별로 집계했습니다. 승객 수는 한국공항공사의 시간대별 집계에서 국내선·국제선과 도착·출발을 구분해 사용했습니다. 승객 수와 강수량에는 값이 비어 있는 행이 있습니다. [한국공항공사 시간대별 승객 수 자료](https://www.data.go.kr/data/15166730/fileData.do)
+
+원본 CSV는 수치형 15개와 문자열 4개로 구성됩니다. `date`를 `year`, `month`, `day`로 분리한 뒤 모델에는 수치형 18개와 범주형 3개, 총 21개 피처를 입력합니다.
 
 ## Google Colab에서 실행하기
 
